@@ -1,0 +1,86 @@
+# Databricks Apps manifest for the Legal Doc Search Streamlit app.
+#
+# Configure your workspace by replacing the <REPLACE_*> placeholders below.
+# After editing this file, run:
+#
+#     databricks apps update --json @<your-config>.json
+#
+# (or use the workspace UI: Apps > legal-doc-search-app > Edit > Resources)
+#
+# All env vars below are read by app/app.py via os.environ.get(...).
+
+command:
+  - streamlit
+  - run
+  - app.py
+  - --server.port=8000
+  - --server.address=0.0.0.0
+  - --server.headless=true
+  - --server.enableStaticServing=true
+
+env:
+  # --- Required: configure these to point at your workspace's resources ---
+
+  - name: VS_ENDPOINT_NAME
+    value: <REPLACE_WITH_YOUR_VS_ENDPOINT_NAME>     # e.g. legal-search-vs-endpoint
+
+  - name: VS_INDEX_NAME
+    value: <REPLACE_WITH_YOUR_VS_INDEX_FQN>          # e.g. legal_demo.legal_doc_search.chunks_index
+
+  - name: GOLD_DOCUMENTS_TABLE
+    value: <REPLACE_WITH_YOUR_GOLD_TABLE_FQN>        # e.g. legal_demo.legal_doc_search.gold_documents_searchable
+
+  - name: WAREHOUSE_HTTP_PATH
+    value: <REPLACE_WITH_YOUR_WAREHOUSE_HTTP_PATH>   # e.g. /sql/1.0/warehouses/abc123def456
+
+  - name: GENIE_SPACE_ID
+    valueFrom: legal-genie-space                      # resolved from the resource defined below
+
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: legal-sql-warehouse                    # resolved from the resource defined below
+
+  # --- Streamlit server config (don't change unless you know why) ---
+
+  - name: STREAMLIT_SERVER_PORT
+    value: "8000"
+  - name: STREAMLIT_SERVER_ADDRESS
+    value: 0.0.0.0
+  - name: STREAMLIT_SERVER_HEADLESS
+    value: "true"
+
+# Resources the app's service principal needs access to.
+# Replace each securable_full_name and warehouse/genie space id with your workspace's values.
+
+resources:
+  - name: legal-vs-index
+    description: Vector Search index over chunks of legal contracts (HYBRID).
+    uc_securable:
+      securable_full_name: <REPLACE_WITH_YOUR_VS_INDEX_FQN>      # same value as VS_INDEX_NAME above
+      securable_type: TABLE
+      permission: SELECT
+
+  - name: legal-sql-warehouse
+    description: SQL warehouse used for metadata joins and Genie SQL execution.
+    sql_warehouse:
+      id: <REPLACE_WITH_YOUR_WAREHOUSE_ID>                       # warehouse id (the part after /warehouses/ in the http path)
+      permission: CAN_USE
+
+  - name: legal-genie-space
+    description: Genie space for analytical Q&A over the legal corpus.
+    genie_space:
+      id: <REPLACE_WITH_YOUR_GENIE_SPACE_ID>                     # 32-char hex id from the Genie space URL
+      permission: CAN_RUN
+
+  - name: legal-uc-volume
+    description: UC Volume holding raw legal-contract PDFs for preview download.
+    uc_securable:
+      securable_full_name: <REPLACE_WITH_YOUR_VOLUME_FQN>        # e.g. legal_demo.legal_doc_search.raw_docs
+      securable_type: VOLUME
+      permission: READ_VOLUME
+
+  - name: legal-gold-table
+    description: Gold table with parsed/searchable contract metadata.
+    uc_securable:
+      securable_full_name: <REPLACE_WITH_YOUR_GOLD_TABLE_FQN>    # same value as GOLD_DOCUMENTS_TABLE above
+      securable_type: TABLE
+      permission: SELECT

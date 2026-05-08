@@ -1,0 +1,399 @@
+/* Databricks brand tokens - locked aesthetic.
+   Lava 600 #FF3621 (10% accent only), Navy 900 #0B2026, Light #F9F7F4, DM Sans 400/500/700.
+   Bans: no left-stripe borders, no gradient text, no orange overuse.
+*/
+
+:root {
+  --db-lava-600: #FF3621;
+  --db-navy-900: #0B2026;
+  --db-light:    #F9F7F4;
+  --db-white:    #FFFFFF;
+  --db-success:  #00984A;
+  --db-warning:  #EB7B30;
+  --db-danger:   #DF002C;
+  --db-border:   rgba(11, 32, 38, 0.10);
+  --db-muted:    rgba(11, 32, 38, 0.60);
+
+  --db-font-primary: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --db-font-mono:    'DM Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* DM Sans loaded from Google Fonts CDN (open-source font, no auth).
+   The brand-assets Drive catalog also ships these fonts, but Google's OAuth
+   policy blocks the drive.readonly scope for gcloud's default client ID,
+   so we use the public CDN. Same font, same metrics. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+html, body, [class*="st-"], .stApp,
+h1, h2, h3, h4, h5, h6,
+button, input, textarea, select,
+.stMarkdown, .stMarkdown p, .stMarkdown li,
+.stTextInput label, .stSelectbox label, .stMultiSelect label,
+.stTextInput input, .stSelectbox > div, .stMultiSelect > div,
+.stChatMessage {
+  font-family: var(--db-font-primary) !important;
+  color: var(--db-navy-900);
+}
+
+code, pre, .stCodeBlock, .stCodeBlock pre {
+  font-family: var(--db-font-mono) !important;
+}
+
+/* Streamlit Material Symbols icons (chat avatars, expander chevrons, etc.).
+   Our broad font override above forces DM Sans on every Streamlit element via
+   [class*="st-"] !important, which breaks ligature-based icon rendering and
+   leaves literal text like "face", "smart_toy", "keyboard_arrow_right" leaking
+   through. Explicit reset to Streamlit's icon font. */
+[data-testid="stIconMaterial"],
+[data-testid^="stIcon"],
+.material-icons,
+.material-symbols-rounded,
+.material-symbols-outlined {
+  font-family: 'Material Symbols Rounded', 'Material Icons' !important;
+}
+
+.stApp {
+  background: var(--db-light);
+}
+
+/* Header band */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 8px 20px 8px;
+  border-bottom: 1px solid var(--db-border);
+  margin-bottom: 0;
+}
+.app-header__left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.app-header__divider {
+  color: var(--db-border);
+  font-weight: 300;
+  font-size: 20px;
+  user-select: none;
+}
+.app-header__title {
+  font-family: var(--db-font-primary);
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--db-navy-900);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.app-header__sub {
+  font-family: var(--db-font-primary);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--db-muted);
+  text-align: right;
+  line-height: 1.5;
+}
+.app-header__sub strong { color: var(--db-navy-900); font-weight: 700; }
+
+/* Corpus stats strip - sits under the header */
+.corpus-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--db-white);
+  border: 1px solid var(--db-border);
+  border-radius: 8px;
+  padding: 12px 8px;
+  margin: 16px 0 24px 0;
+}
+.corpus-strip__stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 16px;
+}
+.corpus-strip__num {
+  font-family: var(--db-font-primary);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--db-navy-900);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.corpus-strip__num--accent { color: var(--db-lava-600); }
+.corpus-strip__label {
+  font-family: var(--db-font-primary);
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--db-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.corpus-strip__sep {
+  width: 1px;
+  background: var(--db-border);
+  margin: 4px 0;
+}
+
+/* Result card - full borders only, NO left-stripe (AI-slop ban). */
+.result-card {
+  background: var(--db-white);
+  border: 1px solid var(--db-border);
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 12px;
+  transition: border-color 0.15s ease;
+}
+.result-card:hover {
+  border-color: var(--db-navy-900);
+  cursor: pointer;
+}
+.result-card--selected {
+  border: 1px solid var(--db-navy-900);
+  background: var(--db-light);
+}
+
+.result-title {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--db-navy-900);
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+}
+.result-meta {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--db-muted);
+  margin: 0 0 8px 0;
+}
+.result-meta strong { color: var(--db-navy-900); font-weight: 700; }
+.result-snippet {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--db-navy-900);
+  margin: 0 0 8px 0;
+  line-height: 1.5;
+}
+.result-snippet em {
+  font-style: normal;
+  border-bottom: 2px solid var(--db-lava-600);
+  padding-bottom: 1px;
+}
+.result-score {
+  font-family: var(--db-font-mono);
+  font-size: 12px;
+  color: var(--db-navy-900);
+  background: var(--db-light);
+  padding: 2px 8px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* Detail panel */
+.detail-section {
+  background: var(--db-white);
+  border: 1px solid var(--db-border);
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.detail-section h4 {
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--db-muted);
+  margin: 0 0 8px 0;
+}
+.detail-row { font-size: 14px; margin-bottom: 6px; }
+.detail-row__label { font-weight: 500; color: var(--db-muted); margin-right: 8px; }
+.detail-row__value { font-weight: 500; color: var(--db-navy-900); }
+
+.flag-pill {
+  display: inline-block;
+  font-family: var(--db-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-right: 6px;
+  margin-bottom: 4px;
+  border: 1px solid var(--db-border);
+}
+.flag-pill--on  { color: var(--db-success); border-color: var(--db-success); }
+.flag-pill--off { color: var(--db-muted); }
+
+/* Streamlit override - primary action button uses Lava 600 */
+button[kind="primary"], .stButton > button[data-testid="baseButton-primary"] {
+  background: var(--db-lava-600) !important;
+  color: var(--db-white) !important;
+  border: 1px solid var(--db-lava-600) !important;
+  font-weight: 700 !important;
+}
+button[kind="primary"]:hover {
+  background: var(--db-navy-900) !important;
+  border-color: var(--db-navy-900) !important;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+  background: var(--db-white);
+  border-right: 1px solid var(--db-border);
+}
+section[data-testid="stSidebar"] h2 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--db-muted);
+}
+
+/* Divider on the canvas */
+hr { border: none; border-top: 1px solid var(--db-border); margin: 16px 0; }
+
+/* Empty state for the detail column */
+.empty-state {
+  background: var(--db-white);
+  border: 1px dashed var(--db-border);
+  border-radius: 6px;
+  padding: 24px 20px;
+  margin-bottom: 16px;
+}
+.empty-state__hint {
+  font-family: var(--db-font-primary);
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--db-muted);
+  margin-bottom: 8px;
+}
+.empty-state__body {
+  font-family: var(--db-font-primary);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--db-navy-900);
+  line-height: 1.5;
+}
+
+/* Genie panel - distinct from detail-section so the chat feels like its own surface */
+.genie-panel {
+  background: var(--db-white);
+  border: 1px solid var(--db-border);
+  border-radius: 6px;
+  padding: 16px;
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+.genie-panel__head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.genie-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--db-navy-900);
+  color: var(--db-white);
+  font-family: var(--db-font-primary);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+.genie-panel__title {
+  font-family: var(--db-font-primary);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--db-navy-900);
+}
+.genie-panel__sub {
+  font-family: var(--db-font-primary);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--db-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+.genie-panel__sub em {
+  font-style: italic;
+  color: var(--db-navy-900);
+}
+
+/* Streamlit chat avatar - tighten it down so the navy/orange circles match brand */
+[data-testid="stChatMessageAvatarUser"] {
+  background: var(--db-light) !important;
+  border: 1px solid var(--db-border) !important;
+}
+[data-testid="stChatMessageAvatarAssistant"] {
+  background: var(--db-navy-900) !important;
+}
+[data-testid="stChatMessageAvatarAssistant"] [data-testid="stIconMaterial"] {
+  color: var(--db-white) !important;
+}
+[data-testid="stChatMessageAvatarUser"] [data-testid="stIconMaterial"] {
+  color: var(--db-navy-900) !important;
+}
+
+/* Sidebar caption tightening */
+section[data-testid="stSidebar"] .stCaption {
+  font-size: 12px;
+  color: var(--db-muted);
+}
+
+/* Search input - make it taller and more prominent */
+[data-testid="stTextInput"] input {
+  font-size: 16px !important;
+  padding: 12px 14px !important;
+  border: 1px solid var(--db-border) !important;
+}
+[data-testid="stTextInput"] input:focus {
+  border-color: var(--db-navy-900) !important;
+  box-shadow: 0 0 0 2px rgba(11, 32, 38, 0.08) !important;
+}
+
+/* Quick-pick chips: secondary buttons under the search bar + Genie panel.
+   Outline style, DM Sans 500, no orange. */
+button[data-testid="stBaseButton-secondary"] {
+  background: var(--db-white) !important;
+  color: var(--db-navy-900) !important;
+  border: 1px solid var(--db-border) !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  transition: border-color 0.15s ease, background 0.15s ease !important;
+}
+button[data-testid="stBaseButton-secondary"]:hover {
+  border-color: var(--db-navy-900) !important;
+  background: var(--db-light) !important;
+}
+button[data-testid="stBaseButton-secondary"]:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(11, 32, 38, 0.10) !important;
+}
+
+/* Clear button on the search row sits next to the input -- match its height */
+[data-testid="stHorizontalBlock"] > div:nth-child(2) button[data-testid="stBaseButton-secondary"] {
+  padding: 12px 14px !important;
+  border-radius: 6px !important;
+  height: 100%;
+}
+
+/* Search suggestions: a small helper line under the search bar.
+   Replaces the old chip-button row. */
+.search-hints {
+  font-family: var(--db-font-primary);
+  font-size: 12px;
+  color: var(--db-muted);
+  padding: 16px 4px 0 4px;
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+.search-hints__label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  color: var(--db-navy-900);
+  margin-right: 10px;
+}
+.search-hints__item {
+  font-style: italic;
+  margin: 0 4px;
+}

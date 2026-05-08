@@ -1,0 +1,475 @@
+{
+  "datasets": [
+    {
+      "name": "kpis",
+      "displayName": "Corpus KPIs",
+      "queryLines": [
+        "SELECT count(*) AS total_docs, count(DISTINCT doc_class) AS distinct_classes, count(CASE WHEN has_indemnification THEN 1 END) AS indemnification_docs, count(CASE WHEN governing_law IS NOT NULL THEN 1 END) AS governed_docs FROM legal_demo.legal_doc_search.gold_documents_searchable"
+      ]
+    },
+    {
+      "name": "doc_class_counts",
+      "displayName": "Document class breakdown",
+      "queryLines": [
+        "SELECT COALESCE(doc_class, 'Unclassified') AS doc_class, count(*) AS doc_count FROM legal_demo.legal_doc_search.gold_documents_searchable GROUP BY 1 ORDER BY 2 DESC LIMIT 20"
+      ]
+    },
+    {
+      "name": "governing_law_counts",
+      "displayName": "Governing law breakdown",
+      "queryLines": [
+        "SELECT governing_law, count(*) AS doc_count FROM legal_demo.legal_doc_search.gold_documents_searchable WHERE governing_law IS NOT NULL AND governing_law != '' GROUP BY 1 ORDER BY 2 DESC LIMIT 12"
+      ]
+    },
+    {
+      "name": "year_histogram",
+      "displayName": "Effective date by year",
+      "queryLines": [
+        "SELECT date_trunc('YEAR', effective_date) AS contract_year, count(*) AS doc_count FROM legal_demo.legal_doc_search.gold_documents_searchable WHERE effective_date IS NOT NULL AND effective_date >= '1990-01-01' AND effective_date <= current_date() GROUP BY 1 ORDER BY 1"
+      ]
+    },
+    {
+      "name": "search_results",
+      "displayName": "Search results (Vector Search HYBRID)",
+      "queryLines": [
+        "WITH search_hits AS (SELECT chunk_id, doc_id, chunk_to_retrieve, search_score FROM vector_search(index => 'legal_demo.legal_doc_search.chunks_index', query_text => :search_term, query_type => 'HYBRID', num_results => 100)) SELECT g.title, g.doc_class, g.governing_law, cast(g.effective_date AS string) AS effective_date, g.has_indemnification, g.has_termination_for_cause, MAX(s.search_score) AS top_score, max_by(s.chunk_to_retrieve, s.search_score) AS top_snippet, g.source_uri FROM search_hits s JOIN legal_demo.legal_doc_search.gold_documents_searchable g ON g.doc_id = s.doc_id GROUP BY g.title, g.doc_class, g.governing_law, g.effective_date, g.has_indemnification, g.has_termination_for_cause, g.source_uri ORDER BY top_score DESC LIMIT 50"
+      ],
+      "parameters": [
+        {
+          "displayName": "Search term",
+          "keyword": "search_term",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [{"value": "indemnification clause"}]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "selected_doc_meta",
+      "displayName": "Selected document metadata",
+      "queryLines": [
+        "SELECT title, doc_class, COALESCE(array_join(parties, ', '), '') AS parties, cast(effective_date AS string) AS effective_date, governing_law, term_length_months, has_indemnification, has_termination_for_cause, has_change_of_control, source_uri FROM legal_demo.legal_doc_search.gold_documents_searchable WHERE title = :selected_doc_title AND :selected_doc_title != ''"
+      ],
+      "parameters": [
+        {
+          "displayName": "Selected document",
+          "keyword": "selected_doc_title",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [{"value": ""}]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "selected_doc_chunks",
+      "displayName": "Selected document — matching chunks",
+      "queryLines": [
+        "WITH search_hits AS (SELECT chunk_id, doc_id, chunk_position, chunk_to_retrieve, search_score FROM vector_search(index => 'legal_demo.legal_doc_search.chunks_index', query_text => :search_term, query_type => 'HYBRID', num_results => 100)) SELECT s.chunk_position, s.search_score, s.chunk_to_retrieve FROM search_hits s JOIN legal_demo.legal_doc_search.gold_documents_searchable g ON g.doc_id = s.doc_id WHERE g.title = :selected_doc_title AND :selected_doc_title != '' ORDER BY s.search_score DESC"
+      ],
+      "parameters": [
+        {
+          "displayName": "Search term",
+          "keyword": "search_term",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [{"value": "indemnification clause"}]
+            }
+          }
+        },
+        {
+          "displayName": "Selected document",
+          "keyword": "selected_doc_title",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [{"value": ""}]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "all_doc_titles",
+      "displayName": "All document titles (for the doc-selector dropdown)",
+      "queryLines": [
+        "SELECT DISTINCT title FROM legal_demo.legal_doc_search.gold_documents_searchable WHERE title IS NOT NULL AND title != '' ORDER BY title"
+      ]
+    },
+    {
+      "name": "selected_doc_all_chunks",
+      "displayName": "Selected document — full content (all chunks)",
+      "queryLines": [
+        "SELECT c.chunk_position, c.chunk_to_retrieve FROM legal_demo.legal_doc_search.gold_document_chunks c JOIN legal_demo.legal_doc_search.gold_documents_searchable g ON g.doc_id = c.doc_id WHERE g.title = :selected_doc_title AND :selected_doc_title != '' ORDER BY c.chunk_position"
+      ],
+      "parameters": [
+        {
+          "displayName": "Selected document",
+          "keyword": "selected_doc_title",
+          "dataType": "STRING",
+          "defaultSelection": {
+            "values": {
+              "dataType": "STRING",
+              "values": [{"value": ""}]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "search",
+      "displayName": "Search",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Legal Document Search\n",
+                "*Type a phrase below — Mosaic AI Vector Search HYBRID (BM25 + embeddings) ranks chunks across 510 commercial contracts. Pick a document from the dropdown to see its metadata, the chunks that matched your search, and its full parsed content.*"
+              ]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 12, "height": 2}
+        },
+        {
+          "widget": {
+            "name": "search_term_widget",
+            "queries": [
+              {
+                "name": "q_search_term_results",
+                "query": {
+                  "datasetName": "search_results",
+                  "parameters": [{"name": "search_term", "keyword": "search_term"}],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_search_term_chunks",
+                "query": {
+                  "datasetName": "selected_doc_chunks",
+                  "parameters": [{"name": "search_term", "keyword": "search_term"}],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {"parameterName": "search_term", "queryName": "q_search_term_results"},
+                  {"parameterName": "search_term", "queryName": "q_search_term_chunks"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Search term"}
+            }
+          },
+          "position": {"x": 0, "y": 2, "width": 12, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "search_results_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "search_results",
+                  "fields": [
+                    {"name": "title", "expression": "`title`"},
+                    {"name": "doc_class", "expression": "`doc_class`"},
+                    {"name": "governing_law", "expression": "`governing_law`"},
+                    {"name": "effective_date", "expression": "`effective_date`"},
+                    {"name": "has_indemnification", "expression": "`has_indemnification`"},
+                    {"name": "has_termination_for_cause", "expression": "`has_termination_for_cause`"},
+                    {"name": "top_score", "expression": "`top_score`"},
+                    {"name": "top_snippet", "expression": "`top_snippet`"},
+                    {"name": "source_uri", "expression": "`source_uri`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "top_score", "displayName": "Score", "type": "float", "numberFormat": "0.00"},
+                  {"fieldName": "title", "displayName": "Document"},
+                  {"fieldName": "doc_class", "displayName": "Class"},
+                  {"fieldName": "governing_law", "displayName": "Governing law"},
+                  {"fieldName": "effective_date", "displayName": "Effective date"},
+                  {"fieldName": "has_indemnification", "displayName": "Indemn?"},
+                  {"fieldName": "has_termination_for_cause", "displayName": "Term-for-cause?"},
+                  {"fieldName": "top_snippet", "displayName": "Top matching snippet"},
+                  {"fieldName": "source_uri", "displayName": "Source"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Top results — vector_search() HYBRID, joined to gold metadata"},
+              "invisibleColumns": []
+            }
+          },
+          "position": {"x": 0, "y": 3, "width": 12, "height": 7}
+        },
+        {
+          "widget": {
+            "name": "doc_selector",
+            "queries": [
+              {
+                "name": "q_options",
+                "query": {
+                  "datasetName": "all_doc_titles",
+                  "fields": [{"name": "title", "expression": "`title`"}],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_meta",
+                "query": {
+                  "datasetName": "selected_doc_meta",
+                  "parameters": [{"name": "selected_doc_title", "keyword": "selected_doc_title"}],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_chunks",
+                "query": {
+                  "datasetName": "selected_doc_chunks",
+                  "parameters": [
+                    {"name": "selected_doc_title", "keyword": "selected_doc_title"},
+                    {"name": "search_term", "keyword": "search_term"}
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_all_chunks",
+                "query": {
+                  "datasetName": "selected_doc_all_chunks",
+                  "parameters": [{"name": "selected_doc_title", "keyword": "selected_doc_title"}],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {"fieldName": "title", "queryName": "q_options"},
+                  {"parameterName": "selected_doc_title", "queryName": "q_meta"},
+                  {"parameterName": "selected_doc_title", "queryName": "q_chunks"},
+                  {"parameterName": "selected_doc_title", "queryName": "q_all_chunks"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Select a document from the results above"}
+            }
+          },
+          "position": {"x": 0, "y": 10, "width": 12, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "selected_doc_meta_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "selected_doc_meta",
+                  "fields": [
+                    {"name": "title", "expression": "`title`"},
+                    {"name": "doc_class", "expression": "`doc_class`"},
+                    {"name": "parties", "expression": "`parties`"},
+                    {"name": "effective_date", "expression": "`effective_date`"},
+                    {"name": "governing_law", "expression": "`governing_law`"},
+                    {"name": "term_length_months", "expression": "`term_length_months`"},
+                    {"name": "has_indemnification", "expression": "`has_indemnification`"},
+                    {"name": "has_termination_for_cause", "expression": "`has_termination_for_cause`"},
+                    {"name": "has_change_of_control", "expression": "`has_change_of_control`"},
+                    {"name": "source_uri", "expression": "`source_uri`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "title", "displayName": "Document"},
+                  {"fieldName": "doc_class", "displayName": "Class"},
+                  {"fieldName": "parties", "displayName": "Parties"},
+                  {"fieldName": "effective_date", "displayName": "Effective date"},
+                  {"fieldName": "governing_law", "displayName": "Governing law"},
+                  {"fieldName": "term_length_months", "displayName": "Term (months)"},
+                  {"fieldName": "has_indemnification", "displayName": "Indemn?"},
+                  {"fieldName": "has_termination_for_cause", "displayName": "Term-for-cause?"},
+                  {"fieldName": "has_change_of_control", "displayName": "Change-of-control?"},
+                  {"fieldName": "source_uri", "displayName": "Source PDF (UC Volume)"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Selected document — extracted metadata"},
+              "invisibleColumns": []
+            }
+          },
+          "position": {"x": 0, "y": 11, "width": 12, "height": 4}
+        },
+        {
+          "widget": {
+            "name": "selected_doc_chunks_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "selected_doc_chunks",
+                  "fields": [
+                    {"name": "chunk_position", "expression": "`chunk_position`"},
+                    {"name": "search_score", "expression": "`search_score`"},
+                    {"name": "chunk_to_retrieve", "expression": "`chunk_to_retrieve`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "search_score", "displayName": "Score", "type": "float", "numberFormat": "0.00"},
+                  {"fieldName": "chunk_position", "displayName": "Chunk #"},
+                  {"fieldName": "chunk_to_retrieve", "displayName": "Matching snippet"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Selected document — chunks that matched your search term, ranked"},
+              "invisibleColumns": []
+            }
+          },
+          "position": {"x": 0, "y": 15, "width": 12, "height": 7}
+        },
+        {
+          "widget": {
+            "name": "selected_doc_all_chunks_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "selected_doc_all_chunks",
+                  "fields": [
+                    {"name": "chunk_position", "expression": "`chunk_position`"},
+                    {"name": "chunk_to_retrieve", "expression": "`chunk_to_retrieve`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "chunk_position", "displayName": "Chunk #"},
+                  {"fieldName": "chunk_to_retrieve", "displayName": "Content"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Selected document — full parsed content (every chunk, in order)"},
+              "invisibleColumns": []
+            }
+          },
+          "position": {"x": 0, "y": 22, "width": 12, "height": 8}
+        }
+      ]
+    },
+    {
+      "name": "overview",
+      "displayName": "Corpus Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "overview_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Corpus Overview\n",
+                "*At-a-glance view of the 510-document CUAD corpus: counts, classifications, governing-law jurisdictions, and contract effective dates over time.*"
+              ]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 12, "height": 2}
+        },
+        {
+          "widget": {
+            "name": "kpi_total_docs",
+            "queries": [{"name": "main_query", "query": {"datasetName": "kpis", "fields": [{"name": "total_docs", "expression": "`total_docs`"}], "disaggregated": true}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "total_docs", "displayName": "Total documents"}}, "frame": {"showTitle": true, "title": "Total documents"}}
+          },
+          "position": {"x": 0, "y": 2, "width": 3, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi_classes",
+            "queries": [{"name": "main_query", "query": {"datasetName": "kpis", "fields": [{"name": "distinct_classes", "expression": "`distinct_classes`"}], "disaggregated": true}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "distinct_classes", "displayName": "Doc classes"}}, "frame": {"showTitle": true, "title": "Distinct doc classes"}}
+          },
+          "position": {"x": 3, "y": 2, "width": 3, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi_indemnification",
+            "queries": [{"name": "main_query", "query": {"datasetName": "kpis", "fields": [{"name": "indemnification_docs", "expression": "`indemnification_docs`"}], "disaggregated": true}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "indemnification_docs", "displayName": "With indemnification"}}, "frame": {"showTitle": true, "title": "With indemnification clause"}}
+          },
+          "position": {"x": 6, "y": 2, "width": 3, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi_governed",
+            "queries": [{"name": "main_query", "query": {"datasetName": "kpis", "fields": [{"name": "governed_docs", "expression": "`governed_docs`"}], "disaggregated": true}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "governed_docs", "displayName": "Governing law parsed"}}, "frame": {"showTitle": true, "title": "Governing law extracted"}}
+          },
+          "position": {"x": 9, "y": 2, "width": 3, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "doc_class_chart",
+            "queries": [{"name": "main_query", "query": {"datasetName": "doc_class_counts", "fields": [{"name": "doc_class", "expression": "`doc_class`"}, {"name": "doc_count", "expression": "`doc_count`"}], "disaggregated": true}}],
+            "spec": {"version": 3, "widgetType": "bar", "encodings": {"x": {"fieldName": "doc_count", "displayName": "Documents", "scale": {"type": "quantitative"}}, "y": {"fieldName": "doc_class", "displayName": "Doc class", "scale": {"type": "categorical", "sort": {"by": "x-reversed"}}}}, "frame": {"showTitle": true, "title": "Documents by class"}}
+          },
+          "position": {"x": 0, "y": 5, "width": 6, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "governing_law_chart",
+            "queries": [{"name": "main_query", "query": {"datasetName": "governing_law_counts", "fields": [{"name": "governing_law", "expression": "`governing_law`"}, {"name": "doc_count", "expression": "`doc_count`"}], "disaggregated": true}}],
+            "spec": {"version": 3, "widgetType": "bar", "encodings": {"x": {"fieldName": "doc_count", "displayName": "Documents", "scale": {"type": "quantitative"}}, "y": {"fieldName": "governing_law", "displayName": "Governing law", "scale": {"type": "categorical", "sort": {"by": "x-reversed"}}}}, "frame": {"showTitle": true, "title": "Documents by governing law (top 12)"}}
+          },
+          "position": {"x": 6, "y": 5, "width": 6, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "year_chart",
+            "queries": [{"name": "main_query", "query": {"datasetName": "year_histogram", "fields": [{"name": "contract_year", "expression": "`contract_year`"}, {"name": "doc_count", "expression": "`doc_count`"}], "disaggregated": true}}],
+            "spec": {"version": 3, "widgetType": "bar", "encodings": {"x": {"fieldName": "contract_year", "displayName": "Year", "scale": {"type": "temporal"}}, "y": {"fieldName": "doc_count", "displayName": "Documents", "scale": {"type": "quantitative"}}}, "frame": {"showTitle": true, "title": "Documents by effective-date year"}}
+          },
+          "position": {"x": 0, "y": 11, "width": 12, "height": 5}
+        }
+      ]
+    }
+  ]
+}

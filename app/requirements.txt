@@ -1,0 +1,5 @@
+streamlit>=1.40
+databricks-sdk>=0.40
+databricks-vectorsearch>=0.50
+databricks-sql-connector>=3.5
+streamlit-pdf-viewer>=0.0.20
